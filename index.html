@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>숨은 수</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='5' y='3' width='14' height='22' rx='2' fill='%231b1c20'/><rect x='13' y='7' width='14' height='22' rx='2' fill='%23efe9dc' stroke='%231b1c20'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@700&family=Gowun+Dodum&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <div id="camera">
+        <div id="table">
+          <div class="table-edge"></div>
+          <div id="seats"></div>
+          <div id="center"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <header id="topbar">
+      <div class="brand">숨은 수 <span id="room-code"></span></div>
+      <p id="status" aria-live="polite"></p>
+      <div class="top-actions">
+        <button id="log-toggle" class="ghost" aria-expanded="false" aria-controls="log">기록</button>
+        <button id="leave" class="ghost">나가기</button>
+      </div>
+    </header>
+    <div id="plates"></div>
+    <section id="log" hidden aria-label="진행 기록"><ol></ol></section>
+    <div id="actionbar"></div>
+  </div>
+
+  <div id="banner" hidden role="status"></div>
+  <div id="toast" aria-live="assertive"></div>
+
+  <!-- 처음 화면 -->
+  <section id="lobby" class="panel" hidden>
+    <h1>숨은 수</h1>
+    <p class="lede">검정과 흰색 숫자 타일로 하는 4인 추리 게임이에요. 상대가 세워 둔 타일의 숫자를 맞혀서 모두 공개시키면 이겨요.</p>
+    <label class="field">
+      <span>이름</span>
+      <input id="name" maxlength="8" autocomplete="nickname" placeholder="최대 8자">
+    </label>
+    <div class="lobby-actions">
+      <button id="create" class="primary">방 만들기</button>
+      <div class="join-row">
+        <input id="code" maxlength="4" autocomplete="off" placeholder="방 코드" aria-label="방 코드" spellcheck="false">
+        <button id="join">들어가기</button>
+      </div>
+      <button id="resume" class="ghost" hidden></button>
+    </div>
+    <p id="lobby-error" class="error" role="alert"></p>
+    <details class="rules">
+      <summary>규칙 보기</summary>
+      <ul>
+        <li>검정·흰색 0~11과 조커(-) 26장 중 각자 검정 3장, 흰색 3장을 받아요. 남은 2장은 가운데에 덮어 둬요.</li>
+        <li>타일은 작은 수부터 세워요. 같은 수는 검정이 먼저예요. 조커는 원하는 곳에 둬요.</li>
+        <li>가위바위보로 첫 차례를 정하고 시계 방향으로 돌아요.</li>
+        <li>내 차례에는 상대 타일 하나를 골라 숫자를 맞혀요. 맞히면 그 타일이 공개되고, 계속할지 멈출지 골라요. 틀리면 내 타일 하나를 골라 공개해요.</li>
+        <li>타일이 모두 공개되면 탈락이에요. 마지막까지 남은 사람이 이겨요.</li>
+        <li>상대 타일과 가운데 타일에는 나만 보는 메모를 남길 수 있어요.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- 숫자 입력, 메모, 확인 -->
+  <div id="popup-layer" hidden>
+    <section id="popup" class="panel" role="dialog" aria-modal="true" aria-labelledby="popup-title">
+      <h2 id="popup-title"></h2>
+      <div id="popup-body"></div>
+    </section>
+  </div>
+
+  <script src="vendor/peerjs.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

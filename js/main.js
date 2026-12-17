@@ -1,7 +1,7 @@
-import { parseValue, parseMemo, JOKER } from './game.js?v=4';
+import { parseValue, parseMemo, JOKER } from './game.js?v=5';
 import {
   hostRoom, ClientSession, normalizeCode, savedHostRoom, forgetHostRoom, useLocalNet,
-} from './net.js?v=4';
+} from './net.js?v=5';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -205,7 +205,8 @@ function cardAction(v, key) {
   }
   if (!playing || card.revealed || p.out) return null;
   const myTurn = v.phase === 'play' && v.turn === v.you && (v.step === 'guess' || v.step === 'decide');
-  return myTurn ? 'choose' : 'memo';
+  // 내 차례에는 바로 맞히기, 아닐 때는 메모
+  return myTurn ? 'guess' : 'memo';
 }
 
 function updateTable(v) {
@@ -393,7 +394,7 @@ function renderActionbar(v) {
         + '<button data-act="continue" class="primary">계속 맞히기</button>'
         + '<button data-act="end">차례 마치기</button>';
     } else if (v.step === 'guess') {
-      bar.innerHTML = '<p>상대 타일을 눌러 맞히거나 메모해요</p>';
+      bar.innerHTML = '<p>상대 타일을 눌러 숫자를 맞혀요</p>';
     } else {
       bar.innerHTML = '<p>공개할 내 타일을 눌러요</p>';
     }
@@ -585,11 +586,7 @@ function openPopup(mode, key) {
   updateTable(v);
   $('#popup-title').textContent = cardTitle(v, key);
   const body = $('#popup-body');
-  if (mode === 'choose') {
-    body.innerHTML = '<p class="hint">이 타일로 무엇을 할까요?</p><div class="choices">'
-      + '<button class="primary" data-go="guess">숫자 맞히기</button><button data-go="memo">메모하기</button></div>'
-      + '<div class="foot"><span>Esc로 닫기</span><button class="ghost" data-go="close">취소</button></div>';
-  } else if (mode === 'reveal') {
+  if (mode === 'reveal') {
     body.innerHTML = '<p class="hint">이 타일을 모두에게 공개할까요?</p><div class="choices">'
       + '<button class="primary" data-go="reveal">공개하기</button><button data-go="close">다른 타일 고르기</button></div>';
   } else {
@@ -623,7 +620,6 @@ function openPopup(mode, key) {
   body.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
     const go = b.dataset.go;
     if (go === 'close') closePopup();
-    else if (go === 'guess' || go === 'memo') openPopup(go, key);
     else if (go === 'reveal') { const [, i] = key.slice(1).split('-').map(Number); ui.session.send({ type: 'reveal', index: i }); closePopup(); }
     else if (go === 'submit') submitEntry(body.querySelector('input').value);
   }));
@@ -664,7 +660,7 @@ function closePopup() {
 function checkPopup(v) {
   if (!ui.popup || ui.popup.mode === 'memo') return;
   const action = cardAction(v, ui.popup.key);
-  const ok = ui.popup.mode === 'reveal' ? action === 'reveal' : action === 'choose';
+  const ok = action === ui.popup.mode;
   if (!ok) closePopup();
 }
 

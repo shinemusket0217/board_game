@@ -1,7 +1,7 @@
-import { parseValue, parseMemo, JOKER } from './game.js?v=6';
+import { parseValue, parseMemo, JOKER } from './game.js?v=7';
 import {
   hostRoom, ClientSession, normalizeCode, savedHostRoom, forgetHostRoom, useLocalNet,
-} from './net.js?v=6';
+} from './net.js?v=7';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -712,12 +712,27 @@ function render(v) {
   } else if (v.phase !== 'arrange' || me?.ready) ui.jokerIndex = null;
   updateTable(v);
   renderStatus(v);
+  markMyTurn(prev, v);
   renderPlates(v);
   renderPanel(v);
   renderActionbar(v);
   renderLog(v);
   announce(prev, v);
   checkPopup(v);
+}
+
+// 내 차례면 화면 테두리와 탭 제목으로 알려 준다
+const isMyTurn = (v) => !!v && v.phase === 'play' && v.turn === v.you && !v.players[v.you]?.out;
+
+function markMyTurn(prev, v) {
+  const mine = isMyTurn(v);
+  document.body.classList.toggle('my-turn', mine);
+  document.title = mine ? '● 내 차례: 숨은 수' : '숨은 수';
+  if (mine && !isMyTurn(prev)) {
+    document.body.classList.remove('turn-start');
+    void document.body.offsetWidth; // 애니메이션 다시 시작
+    document.body.classList.add('turn-start');
+  }
 }
 
 // 첫 화면 뒤에 보여줄 탁자
@@ -824,6 +839,8 @@ function goHome(msg) {
 }
 
 function showLobby() {
+  document.body.classList.remove('my-turn', 'turn-start');
+  document.title = '숨은 수';
   $('#hud').hidden = true;
   $('#lobby').hidden = false;
   const saved = savedHostRoom();

@@ -2,7 +2,7 @@
 // 기본은 PeerJS(WebRTC). 주소에 ?net=local 을 붙이면 같은 브라우저의 탭끼리 BroadcastChannel로 연결(테스트용).
 import {
   newRoom, join, disconnect, act, tick, view, seatOf, GameError, addBot, removeBot, botToMove, botAction,
-} from './game.js?v=6';
+} from './game.js?v=7';
 
 const PREFIX = 'soomsu-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

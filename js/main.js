@@ -22,9 +22,45 @@ function getToken() {
 const TILE_W = 78;
 const TILE_H = 110;
 const GAP = 10;
-const SIDE_GAP = 50;
-const BASE = 410;           // 탁자 중심에서 타일 바닥선까지
+const SIDE_GAP = 40;
 const HAND = 6;
+
+// 사다리꼴 탁자: 아래(내 쪽) 폭 W, 깊이 H, 양옆 모서리가 안쪽으로 기운 각도 SLANT.
+// 옆자리 타일은 모서리를 따라 한 줄로 서므로, 모서리 각도만큼 내 쪽을 향한다.
+const TABLE = { W: 1300, H: 880, SLANT: 23, INSET: 62, RIM: 14 };
+
+function tableGeometry() {
+  const { W, H, SLANT, INSET } = TABLE;
+  const t = (SLANT * Math.PI) / 180;
+  const s = H * Math.tan(t);        // 위쪽 모서리가 안으로 들어온 길이
+  const c = Math.cos(t);
+  const n = Math.sin(t);
+  const sideX = W / 2 - s / 2 - INSET * c;
+  // 줄마다: 탁자 중심 기준 위치, 회전 각도(줄의 +y가 주인 쪽)
+  return [
+    { x: 0, y: H / 2 - INSET, angle: 0 },
+    { x: -sideX, y: INSET * n, angle: 90 + SLANT },
+    { x: 0, y: -H / 2 + INSET, angle: 180 },
+    { x: sideX, y: INSET * n, angle: 270 - SLANT },
+  ];
+}
+
+function applyTableShape() {
+  const { W, H, SLANT, RIM } = TABLE;
+  const s = H * Math.tan((SLANT * Math.PI) / 180);
+  const table = $('#table');
+  table.style.setProperty('--table-w', `${W}px`);
+  table.style.setProperty('--table-h', `${H}px`);
+  // 네 모서리를 안쪽으로 d만큼 들인 사다리꼴
+  const poly = (d) => {
+    const left = (y) => s * (1 - y / H) + d / Math.cos((SLANT * Math.PI) / 180);
+    const top = d;
+    const bottom = H - d;
+    return `polygon(${left(top)}px ${top}px, ${W - left(top)}px ${top}px, ${W - left(bottom)}px ${bottom}px, ${left(bottom)}px ${bottom}px)`;
+  };
+  table.style.setProperty('--table-shape', poly(0));
+  table.style.setProperty('--table-shape-inner', poly(RIM));
+}
 
 const ui = {
   session: null,
@@ -100,13 +136,15 @@ function buildTable(v) {
   ui.cards.clear();
   ui.rows = [];
   ui.anchors = [];
+  const geo = tableGeometry();
   for (let rel = 0; rel < 4; rel++) {
     const seat = document.createElement('div');
     seat.className = `seat r${rel}`;
+    seat.style.transform = `translate(${geo[rel].x}px, ${geo[rel].y}px) rotateZ(${geo[rel].angle}deg)`;
     const row = document.createElement('div');
     row.className = 'row';
     const anchor = document.createElement('div');
-    anchor.style.cssText = `position:absolute;left:0;top:${BASE + 24}px;width:1px;height:1px;`;
+    anchor.style.cssText = 'position:absolute;left:0;top:24px;width:1px;height:1px;';
     row.append(anchor);
     seat.append(row);
     seats.append(seat);
@@ -123,7 +161,7 @@ function buildTable(v) {
       const card = makeCard(key);
       card.classList.add('standing');
       card.style.left = `${-rowW / 2 + i * (TILE_W + gap)}px`;
-      card.style.top = `${BASE - TILE_H}px`;
+      card.style.top = `${-TILE_H}px`;
       ui.rows[rel].append(card);
       ui.cards.set(key, card);
     });
@@ -257,8 +295,9 @@ function renderPlates(v) {
   placePlates();
 }
 
-function rowBox(rel) {
-  const cards = ui.rows[rel]?.querySelectorAll('.card');
+function rowBox(rel, only) {
+  let cards = ui.rows[rel]?.querySelectorAll('.card');
+  if (cards && only) cards = [...cards].filter((_, i) => only.includes(i));
   if (!cards?.length) return null;
   let l = Infinity; let t = Infinity; let r = -Infinity; let b = -Infinity;
   cards.forEach((c) => {
@@ -273,14 +312,15 @@ function placePlates() {
     const rel = Number(plate.dataset.rel);
     const a = ui.anchors[rel];
     if (!a) return;
-    const box = rowBox(rel);
+    const box = rowBox(rel, rel % 2 ? [2, 3] : null);
     const pw = plate.offsetWidth / 2;
     const ph = plate.offsetHeight / 2;
     let x;
     let y;
     if (box) {
-      if (rel === 0 || rel === 2) { x = box.l - pw - 14; y = (box.t + box.b) / 2; }
-      else { x = (box.l + box.r) / 2; y = box.t - ph - 8; }
+      y = (box.t + box.b) / 2;
+      if (rel === 3) x = box.r + pw + 14;
+      else x = box.l - pw - 14;
     } else {
       const r = a.getBoundingClientRect();
       x = r.left;
@@ -505,6 +545,7 @@ function announce(prev, v) {
     if (e.type === 'guess') flash(`s${e.target}-${e.index}`, !e.correct);
     if (e.type === 'penalty') flash(`s${e.seat}-${e.index}`, true);
   }
+  if (v.phase === 'over') return; // 결과 패널이 대신 보여준다
   // 가장 중요한 하나만 크게 보여준다
   const pick = [...fresh].reverse().find((e) => e.type === 'win') || [...fresh].reverse().find((e) => e.type === 'out')
     || fresh[fresh.length - 1];
@@ -803,6 +844,7 @@ $('#log-toggle').addEventListener('click', (e) => {
 // ---------- 시작 ----------
 
 function boot() {
+  applyTableShape();
   fit();
   $('#name').value = store.getItem('soomsu:name') || '';
   const hashCode = normalizeCode(location.hash.slice(1));

@@ -91,34 +91,39 @@ input {
   perspective-origin: 50% 0%;
 }
 
+/* 탁자 크기와 사다리꼴 모양은 main.js의 TABLE 값으로 정한다 */
 #table {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 940px;
-  height: 940px;
-  margin: -470px 0 0 -470px;
+  width: var(--table-w);
+  height: var(--table-h);
+  margin: calc(var(--table-h) / -2) 0 0 calc(var(--table-w) / -2);
   transform-style: preserve-3d;
-  transform: translateY(14px) translateZ(-190px) rotateX(58deg);
-  border-radius: 28px;
+  transform: translateY(34px) translateZ(-330px) rotateX(56deg);
+}
+
+/* 테두리(진한 나무) 위에 상판을 한 겹 얹는다 */
+.table-rim, .table-top { position: absolute; inset: 0; clip-path: var(--table-shape); }
+.table-rim { background: linear-gradient(180deg, #6d4529, #3e2716); }
+.table-top {
+  clip-path: var(--table-shape-inner);
   background:
-    radial-gradient(ellipse 60% 55% at 50% 52%, rgba(255, 236, 196, 0.34), transparent 70%),
+    radial-gradient(ellipse 55% 60% at 50% 55%, rgba(255, 236, 196, 0.34), transparent 70%),
     repeating-linear-gradient(91deg, rgba(0, 0, 0, 0.05) 0 3px, transparent 3px 11px, rgba(255, 255, 255, 0.04) 11px 13px, transparent 13px 29px),
     linear-gradient(180deg, var(--wood-light), var(--wood) 45%, var(--wood-dark));
-  box-shadow: inset 0 0 0 10px rgba(0, 0, 0, 0.16), inset 0 0 90px rgba(60, 30, 10, 0.5);
 }
 
 /* 가까운 쪽 탁자 두께 */
 .table-edge {
   position: absolute;
-  left: 14px;
-  right: 14px;
+  left: 0;
+  right: 0;
   bottom: 0;
   height: 34px;
   transform-origin: 50% 100%;
   transform: rotateX(-90deg);
-  background: linear-gradient(180deg, #6d4529, #3e2716);
-  border-radius: 0 0 10px 10px;
+  background: linear-gradient(180deg, #5e3b22, #2e1d10);
 }
 
 #seats, #center, .seat, .row { transform-style: preserve-3d; }
@@ -131,9 +136,6 @@ input {
   width: 0;
   height: 0;
 }
-.seat.r1 { transform: rotateZ(90deg); }
-.seat.r2 { transform: rotateZ(180deg); }
-.seat.r3 { transform: rotateZ(270deg); }
 
 .row {
   position: absolute;
@@ -151,10 +153,7 @@ input {
   transform-style: preserve-3d;
   transform-origin: 50% 100%;
 }
-.card.standing { transform: rotateZ(var(--yaw, 0deg)) rotateX(-90deg); }
-/* 옆자리 타일은 내 쪽으로 비스듬히 돌려서, 메모와 공개된 숫자가 보이게 한다 */
-.seat.r1 .card.standing { --yaw: 38deg; }
-.seat.r3 .card.standing { --yaw: -38deg; }
+.card.standing { transform: rotateX(-90deg); }
 
 .tile {
   position: absolute;

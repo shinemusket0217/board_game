@@ -1,7 +1,7 @@
-import { parseValue, parseMemo, JOKER } from './game.js';
+import { parseValue, parseMemo, JOKER } from './game.js?v=4';
 import {
   hostRoom, ClientSession, normalizeCode, savedHostRoom, forgetHostRoom, useLocalNet,
-} from './net.js';
+} from './net.js?v=4';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

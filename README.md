@@ -46,3 +46,5 @@ python3 -m http.server   # 아무 정적 서버로 열기
 - `js/net.js`: 방장/참가자 연결. PeerJS 또는 탭 간 테스트 연결.
 - `js/main.js`: 화면. 3D 탁자, 입력 창, 메모.
 - `vendor/peerjs.min.js`: PeerJS 1.5.5 (MIT).
+
+새 버전을 올릴 때는 `index.html`과 `js/*.js`의 `?v=` 숫자와 첫 화면의 버전 문구를 함께 올려요. GitHub Pages가 파일을 10분 정도 캐시해서, 숫자를 바꿔야 브라우저가 새 파일을 받아요.

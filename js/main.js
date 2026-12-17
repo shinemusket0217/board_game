@@ -22,12 +22,12 @@ function getToken() {
 const TILE_W = 78;
 const TILE_H = 110;
 const GAP = 10;
-const SIDE_GAP = 40;
+const SIDE_GAP = GAP;
 const HAND = 6;
 
 // 사다리꼴 탁자: 아래(내 쪽) 폭 W, 깊이 H, 양옆 모서리가 안쪽으로 기운 각도 SLANT.
 // 옆자리 타일은 모서리를 따라 한 줄로 서므로, 모서리 각도만큼 내 쪽을 향한다.
-const TABLE = { W: 1300, H: 880, SLANT: 23, INSET: 62, RIM: 14 };
+const TABLE = { W: 1500, H: 880, SLANT: 23, INSET: 62, RIM: 14 };
 
 function tableGeometry() {
   const { W, H, SLANT, INSET } = TABLE;

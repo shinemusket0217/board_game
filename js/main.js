@@ -88,8 +88,11 @@ function josa(word, pair) {
   const [withB, withoutB] = pair.split('/');
   const NUM_BATCHIM = { 0: 1, 1: 1, 2: 0, 3: 1, 4: 0, 5: 0, 6: 1, 7: 1, 8: 1, 9: 0, 10: 1, 11: 1 };
   let has;
-  if (/^\d+$/.test(word)) has = NUM_BATCHIM[Number(word)] === 1;
-  else {
+  const digits = word.match(/(\d+)$/);
+  if (digits) {
+    const n = Number(digits[1]);
+    has = (n <= 11 ? NUM_BATCHIM[n] : NUM_BATCHIM[n % 10]) === 1;
+  } else {
     const ch = word.charCodeAt(word.length - 1);
     has = ch >= 0xac00 && ch <= 0xd7a3 && (ch - 0xac00) % 28 !== 0;
   }
@@ -287,6 +290,7 @@ function renderPlates(v) {
       plate.innerHTML = `<span class="dot${p.connected ? '' : ' off'}" title="${p.connected ? '접속 중' : '연결 끊김'}"></span>`
         + `<span>${esc(p.name)}${seat === v.you ? ' (나)' : ''}</span>`
         + (seat === 0 ? '<span class="host">방장</span>' : '')
+        + (p.bot ? '<span class="host">봇</span>' : '')
         + (sub ? `<span class="sub">${sub}</span>` : '')
         + (p.connected ? '' : '<span class="sub">연결 끊김</span>');
     }
@@ -443,6 +447,8 @@ function renderPanel(v) {
   panel.querySelector('[data-act="start"]')?.addEventListener('click', () => ui.session.send({ type: 'start' }));
   panel.querySelector('[data-act="restart"]')?.addEventListener('click', () => ui.session.send({ type: 'restart' }));
   panel.querySelector('[data-act="copy"]')?.addEventListener('click', copyLink);
+  panel.querySelector('[data-act="addBot"]')?.addEventListener('click', () => ui.session.send({ type: 'addBot' }));
+  panel.querySelector('[data-act="removeBot"]')?.addEventListener('click', () => ui.session.send({ type: 'removeBot' }));
   panel.querySelector('[data-act="hide"]')?.addEventListener('click', () => { panel.hidden = true; });
 }
 
@@ -451,13 +457,15 @@ function panelHtml(v) {
     const seats = [0, 1, 2, 3].map((i) => {
       const p = v.players[i];
       if (!p) return '<li class="empty">빈자리</li>';
-      return `<li><span>${esc(p.name)}${i === v.you ? ' (나)' : ''}</span><span class="tag">${i === 0 ? '방장' : ''}</span></li>`;
+      return `<li><span>${esc(p.name)}${i === v.you ? ' (나)' : ''}</span><span class="tag">${i === 0 ? '방장' : p.bot ? '무작위 봇' : ''}</span></li>`;
     }).join('');
     const n = v.players.length;
     const host = v.you === 0;
     return `<h2>방 코드</h2><div class="big-code">${esc(ui.code)}</div>`
       + `<p>다른 사람은 첫 화면에서 이 코드를 입력하면 들어와요.</p>`
       + `<ul class="seat-list">${seats}</ul>`
+      + (host ? `<div class="btn-row bot-row"><button data-act="addBot" ${n === 4 ? 'disabled' : ''}>빈자리에 봇 넣기</button>`
+        + `<button data-act="removeBot" ${v.players.some((p) => p.bot) ? '' : 'disabled'}>봇 빼기</button></div>` : '')
       + `<div class="btn-row"><button data-act="copy">초대 링크 복사</button>`
       + (host ? `<button data-act="start" class="primary" ${n === 4 ? '' : 'disabled'}>게임 시작</button></div>`
         + (n === 4 ? '' : `<p style="margin:12px 0 0">4명이 모이면 시작할 수 있어요 (${n}/4)</p>`)

@@ -198,3 +198,27 @@ test('대기실에서 나가면 자리 정리', () => {
   disconnect(room, 'b');
   assert.deepEqual(room.players.map((p) => [p.token, p.seat]), [['a', 0], ['c', 1]]);
 });
+
+test('봇: 혼자 방장 + 봇 3명으로 끝까지 진행됨', async () => {
+  const { addBot, removeBot, botToMove, botAction } = await import('../js/game.js');
+  for (let seed = 1; seed <= 20; seed++) {
+    const rng = seeded(seed);
+    const room = newRoom();
+    join(room, { token: 'me', name: '나' });
+    addBot(room); addBot(room); addBot(room);
+    assert.throws(() => addBot(room), /빈자리/);
+    removeBot(room);
+    assert.equal(room.players.length, 3);
+    addBot(room);
+    assert.deepEqual(room.players.map((p) => p.name), ['나', '봇1', '봇2', '봇3']);
+    act(room, 0, { type: 'start' }, rng);
+    // 사람(0번)도 무작위로 움직이게 해서 끝날 때까지 돌린다
+    let steps = 0;
+    while (room.phase !== 'over' && steps++ < 2000) {
+      const seat = botToMove(room) ?? (room.phase === 'play' ? room.turn : 0);
+      if (room.phase === 'rps' && !room.rps.active.includes(seat)) break;
+      act(room, seat, botAction(room, seat, rng), rng);
+    }
+    assert.equal(room.phase, 'over', `seed ${seed}`);
+  }
+});

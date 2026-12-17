@@ -131,6 +131,65 @@ export function disconnect(room, token, now = Date.now()) {
   p.awaySince = now;
 }
 
+// ---------- 봇 (혼자 테스트용, 무작위로 행동) ----------
+
+export function addBot(room) {
+  if (room.phase !== 'lobby') fail('대기실에서만 봇을 넣을 수 있어요.');
+  if (room.players.length >= SEATS) fail('빈자리가 없어요.');
+  const used = new Set(room.players.filter((p) => p.bot).map((p) => p.name));
+  let n = 1;
+  while (used.has(`봇${n}`)) n += 1;
+  const seat = join(room, { token: `bot-${n}-${Date.now()}`, name: `봇${n}` });
+  room.players[seat].bot = true;
+  return seat;
+}
+
+export function removeBot(room) {
+  if (room.phase !== 'lobby') fail('대기실에서만 봇을 뺄 수 있어요.');
+  const bot = [...room.players].reverse().find((p) => p.bot);
+  if (!bot) return;
+  room.players = room.players.filter((p) => p !== bot);
+  room.players.forEach((x, i) => { x.seat = i; });
+}
+
+// 지금 움직여야 하는 봇의 자리. 없으면 null.
+export function botToMove(room) {
+  const bots = room.players.filter((p) => p.bot);
+  if (room.phase === 'arrange') return bots.find((p) => !p.ready)?.seat ?? null;
+  if (room.phase === 'rps') return bots.find((p) => room.rps.active.includes(p.seat) && !room.rps.choices[p.seat])?.seat ?? null;
+  if (room.phase === 'play' && room.players[room.turn]?.bot) return room.turn;
+  return null;
+}
+
+const pickOne = (arr, rng) => arr[Math.floor(rng() * arr.length)];
+
+// 봇의 다음 행동. 숫자는 무작위로 고르되, 이미 공개된 숫자처럼 불가능한 값만 뺀다.
+export function botAction(room, seat, rng = Math.random) {
+  const me = room.players[seat];
+  if (room.phase === 'arrange') return { type: 'ready' };
+  if (room.phase === 'rps') return { type: 'rps', choice: pickOne(['r', 'p', 's'], rng) };
+  if (room.phase !== 'play' || room.turn !== seat) return null;
+  if (room.step === 'penalty') {
+    const mine = me.cards.map((c, i) => (c.revealed ? -1 : i)).filter((i) => i >= 0);
+    return { type: 'reveal', index: pickOne(mine, rng) };
+  }
+  if (room.step === 'decide') return { type: rng() < 0.35 ? 'continue' : 'endTurn' };
+  const targets = [];
+  for (const p of room.players) {
+    if (p.seat === seat || p.out) continue;
+    p.cards.forEach((c, i) => { if (!c.revealed) targets.push({ p, i, c }); });
+  }
+  const t = pickOne(targets, rng);
+  const known = new Set();
+  for (const p of room.players) {
+    p.cards.forEach((c) => {
+      if (c.color === t.c.color && (c.revealed || p.seat === seat)) known.add(c.value);
+    });
+  }
+  const options = [...Array(12).keys(), JOKER].filter((v) => !known.has(v));
+  return { type: 'guess', target: t.p.seat, index: t.i, value: pickOne(options, rng) };
+}
+
 export const seatOf = (room, token) => room.players.find((p) => p.token === token)?.seat ?? null;
 
 // ---------- 진행 ----------
@@ -360,6 +419,7 @@ export function view(room, seat) {
       out: p.out,
       place: p.place,
       ready: p.ready,
+      bot: !!p.bot,
       cards: p.cards.map((c) => ({
         color: c.color,
         revealed: c.revealed,

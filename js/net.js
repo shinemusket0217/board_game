@@ -1,7 +1,7 @@
 // 연결 계층. 방장 브라우저가 서버 역할을 하고, 나머지는 방장에게 붙는다.
 // 기본은 PeerJS(WebRTC). 주소에 ?net=local 을 붙이면 같은 브라우저의 탭끼리 BroadcastChannel로 연결(테스트용).
 import {
-  newRoom, join, disconnect, act, tick, view, seatOf, GameError,
+  newRoom, join, disconnect, act, tick, view, seatOf, GameError, addBot, removeBot, botToMove, botAction,
 } from './game.js';
 
 const PREFIX = 'soomsu-v1-';
@@ -226,10 +226,35 @@ export class HostSession {
     }
   }
 
-  // 화면에서 부르는 함수
-  send(action) { this.apply(this.token, action, (m) => this.onError(m)); }
+  // 화면에서 부르는 함수. 봇 넣기/빼기는 방장만 한다.
+  send(action) {
+    if (action?.type === 'addBot' || action?.type === 'removeBot') {
+      try {
+        if (action.type === 'addBot') addBot(this.room); else removeBot(this.room);
+        this.publish();
+      } catch (e) { this.onError(e instanceof GameError ? e.message : '처리하지 못했어요.'); }
+      return;
+    }
+    this.apply(this.token, action, (m) => this.onError(m));
+  }
+
+  // 봇 차례면 잠깐 뒤에 무작위로 움직인다
+  scheduleBots() {
+    if (this.botTimer || botToMove(this.room) === null) return;
+    const delay = this.room.phase === 'play' ? 1100 : 500;
+    this.botTimer = setTimeout(() => {
+      this.botTimer = null;
+      const seat = botToMove(this.room);
+      if (seat === null) return;
+      const action = botAction(this.room, seat);
+      if (!action) return;
+      try { act(this.room, seat, action); } catch (e) { console.error('봇 동작 실패', e); return; }
+      this.publish();
+    }, delay);
+  }
 
   publish() {
+    this.scheduleBots();
     for (const [id, link] of this.links) {
       const seat = seatOf(this.room, link.token);
       if (seat !== null) this.net.send(id, { t: 'state', view: view(this.room, seat) });
@@ -240,7 +265,7 @@ export class HostSession {
     } catch { /* 저장 실패는 무시 */ }
   }
 
-  close() { clearInterval(this.timer); this.net.close(); forgetHostRoom(); }
+  close() { clearInterval(this.timer); clearTimeout(this.botTimer); this.net.close(); forgetHostRoom(); }
 }
 
 // 방 코드가 겹치면 새 코드로 다시 시도. 새로고침한 방장이면 같은 코드를 잠시 기다렸다 다시 연다.

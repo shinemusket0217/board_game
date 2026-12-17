@@ -449,6 +449,7 @@ input {
 .seat-list li { padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); display: flex; justify-content: space-between; }
 .seat-list li.empty { color: var(--ink-dim); }
 .seat-list .tag { font-size: 13px; color: var(--ink-dim); }
+.bot-row { margin-bottom: 10px; }
 .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
 .rps-choices { display: flex; gap: 12px; justify-content: center; margin: 6px 0 14px; }

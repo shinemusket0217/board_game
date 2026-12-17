@@ -1,7 +1,7 @@
-import { parseValue, parseMemo, JOKER } from './game.js?v=5';
+import { parseValue, parseMemo, JOKER } from './game.js?v=6';
 import {
   hostRoom, ClientSession, normalizeCode, savedHostRoom, forgetHostRoom, useLocalNet,
-} from './net.js?v=5';
+} from './net.js?v=6';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -591,11 +591,16 @@ function openPopup(mode, key) {
       + '<button class="primary" data-go="reveal">공개하기</button><button data-go="close">다른 타일 고르기</button></div>';
   } else {
     const guess = mode === 'guess';
+    const canGuess = cardAction(v, key) === 'guess';
+    let switchBtn = '';
+    if (guess) switchBtn = '<button data-go="to-memo">메모하기</button>';
+    else if (canGuess) switchBtn = '<button data-go="to-guess">맞히기로</button>';
     const current = guess ? '' : (ui.memos[key] || []).map((x) => (x === JOKER ? '-' : x)).join(' ');
     body.innerHTML = `<p class="hint">${guess ? '0~11 또는 -(조커)를 입력하고 Enter를 눌러요.' : '후보를 2개까지 띄어서 적어요. 예: 3 5, 7 -<br>비우고 Enter를 누르면 메모가 지워져요.'}</p>`
       + `<input class="entry${guess ? '' : ' memo-entry'}" inputmode="text" autocomplete="off" spellcheck="false" aria-label="${guess ? '맞힐 숫자' : '메모'}" value="${esc(current)}">`
       + '<p class="error" role="alert"></p>'
-      + `<div class="foot"><span>Enter 확정 · Esc 취소</span><button class="${guess ? 'primary' : ''}" data-go="submit">${guess ? '맞히기' : '메모 저장'}</button></div>`;
+      + `<div class="foot"><span>Enter 확정 · Esc 취소</span><span class="foot-buttons">${switchBtn}`
+      + `<button class="${guess ? 'primary' : ''}" data-go="submit">${guess ? '맞히기' : '메모 저장'}</button></span></div>`;
     const input = body.querySelector('input');
     // 0~11, - 가 될 수 없는 글자는 아예 입력되지 않게 한다
     let lastGood = input.value;
@@ -622,6 +627,8 @@ function openPopup(mode, key) {
     if (go === 'close') closePopup();
     else if (go === 'reveal') { const [, i] = key.slice(1).split('-').map(Number); ui.session.send({ type: 'reveal', index: i }); closePopup(); }
     else if (go === 'submit') submitEntry(body.querySelector('input').value);
+    else if (go === 'to-memo') openPopup('memo', key);
+    else if (go === 'to-guess') openPopup('guess', key);
   }));
   $('#popup-layer').hidden = false;
   clearTimeout(ui.toastTimer);
@@ -660,7 +667,7 @@ function closePopup() {
 function checkPopup(v) {
   if (!ui.popup || ui.popup.mode === 'memo') return;
   const action = cardAction(v, ui.popup.key);
-  const ok = action === ui.popup.mode;
+  const ok = ui.popup.mode === 'memo' || action === ui.popup.mode;
   if (!ok) closePopup();
 }
 

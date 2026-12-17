@@ -490,6 +490,7 @@ input {
 #popup .entry.memo-entry { font-family: var(--hand); font-weight: 700; }
 #popup .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #popup .choices button { padding: 0.9em; }
+#popup .foot-buttons { display: flex; gap: 8px; }
 #popup .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 13px; color: var(--ink-dim); }
 
 @media (max-width: 720px) {
